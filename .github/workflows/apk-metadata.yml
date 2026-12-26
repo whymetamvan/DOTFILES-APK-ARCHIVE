@@ -1,0 +1,74 @@
+name: APK Metadata Report
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - apk/free-fire-1-135-1.apk
+
+permissions:
+  contents: write
+
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Generate APK metadata report
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          import zipfile
+          from pathlib import Path
+
+          apk = Path("apk/free-fire-1-135-1.apk")
+          if not apk.is_file():
+              raise FileNotFoundError(f"APK not found: {apk}")
+
+          digest = hashlib.sha256()
+          with apk.open("rb") as source:
+              for chunk in iter(lambda: source.read(1024 * 1024), b""):
+                  digest.update(chunk)
+
+          with zipfile.ZipFile(apk) as archive:
+              entries = archive.infolist()
+              names = [entry.filename for entry in entries]
+              signature_files = [
+                  name for name in names
+                  if name.startswith("META-INF/")
+                  and name.upper().endswith((".RSA", ".DSA", ".EC", ".SF"))
+              ]
+              report = {
+                  "artifact": str(apk),
+                  "size_bytes": apk.stat().st_size,
+                  "sha256": digest.hexdigest(),
+                  "zip_entry_count": len(entries),
+                  "uncompressed_size_bytes": sum(entry.file_size for entry in entries),
+                  "contains_android_manifest": "AndroidManifest.xml" in names,
+                  "signature_metadata_present": bool(signature_files),
+                  "signature_metadata_file_count": len(signature_files),
+              }
+
+          output = Path("reports/free-fire-1-135-1-metadata.json")
+          output.parent.mkdir(parents=True, exist_ok=True)
+          output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+          print(json.dumps(report, indent=2))
+          PY
+
+      - name: Commit and push metadata report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/free-fire-1-135-1-metadata.json
+          if git diff --cached --quiet; then
+            echo "Metadata report is unchanged."
+            exit 0
+          fi
+          git commit -m "Update APK metadata report"
+          git push origin HEAD:main
