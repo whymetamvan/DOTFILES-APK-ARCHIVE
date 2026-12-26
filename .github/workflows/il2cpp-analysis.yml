@@ -1,0 +1,72 @@
+
+name: IL2CPP File Analysis
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'extracted/**'
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Find IL2CPP files
+        id: find
+        shell: bash
+        run: |
+          LIB=$(find extracted -type f -name "libil2cpp.so" | head -n 1)
+          META=$(find extracted -type f -name "global-metadata.dat" | head -n 1)
+
+          mkdir -p analysis
+
+          if [ -z "$LIB" ]; then
+            echo "libil2cpp.so NOT FOUND"
+          else
+            echo "libil2cpp.so: $LIB"
+            cp "$LIB" analysis/libil2cpp.so
+          fi
+
+          if [ -z "$META" ]; then
+            echo "global-metadata.dat NOT FOUND"
+          else
+            echo "global-metadata.dat: $META"
+            cp "$META" analysis/global-metadata.dat
+          fi
+
+          if [ -z "$LIB" ] || [ -z "$META" ]; then
+            echo "Both IL2CPP files are required."
+            exit 1
+          fi
+
+      - name: Calculate SHA256
+        run: |
+          sha256sum analysis/* > analysis/SHA256SUMS.txt
+
+      - name: Generate analysis report
+        run: |
+          {
+            echo "# IL2CPP Analysis Report"
+            echo ""
+            echo "Generated: $(date -u)"
+            echo ""
+            echo "## Files"
+            ls -lh analysis/
+            echo ""
+            echo "## SHA256"
+            cat analysis/SHA256SUMS.txt
+          } > analysis/REPORT.md
+
+      - name: Upload analysis artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: il2cpp-analysis
+          path: analysis/
+          retention-days: 7
