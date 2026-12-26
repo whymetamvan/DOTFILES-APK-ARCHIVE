@@ -23,23 +23,22 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: |
-          pip install -r requirements.txt
+        run: pip install -r requirements.txt
 
       - name: Download APK
+        run: python main.py
+
+      - name: Upload APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          python main.py
+          TAG="free-fire-apk"
 
-      - name: Commit and push downloaded file
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" \
+              --title "Free Fire APK" \
+              --notes "Automatically downloaded APK"
 
-          git add downloads/
-
-          if ! git diff --cached --quiet; then
-            git commit -m "Update downloaded APK"
-            git push
-          else
-            echo "No changes to commit"
-          fi
+          gh release upload "$TAG" \
+            downloads/free-fire-1-135-1.apk \
+            --clobber
