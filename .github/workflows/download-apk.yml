@@ -1,0 +1,48 @@
+name: Download Free Fire APK
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 0 * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install Download Tools
+        run: sudo apt-get update && sudo apt-get install -y curl
+
+      - name: Download APK
+        run: |
+          mkdir -p APK-OB56-1.135.1
+
+          curl -L --fail --retry 3 \
+            "https://dw.uptodown.net/dwn/3LHzay5uAN-GqdOJyWc_saQ7YHFKLM9SDBxqFWnBxcr24ODhMCujMKLISowA6jbCEqVHu-5y_llDjy0q283q4YZ6cz7eK7Elal3jj-fRcLDb4CHaAr-z5S6630mSU3o8/-INHCkXgqFhH2ysP4PVLyrQIU87xXqLO6laDmpOdmI964Q3jDd_lWqhCTnvsQBziaNFgCKsmU5S8DKDNxsmnWaWBwE7HMhy16dDuTCxozp1jgV8swb5WNtkCRQ3W40dT/fekbC0SFBmGEv3NzyBzsz1GyGJBYIrlfNO_e4xozAZ7Gohs_Su67d6lEO9aEkvuKeGIjzGDUGay7Fz7TjwN4J2F3zAgm8HLa-Wef5te_8V9-K0qXKbYehj_sl36QHQR4/-wntDT9YBLCrXnU7b4wGkQVSKh7myRL_XD1flfGqhIQ=/free-fire-1-135-1.apk" \
+            -o APK-OB56-1.135.1/free-fire-1-135-1.apk
+
+      - name: Verify APK
+        run: |
+          test -s APK-OB56-1.135.1/free-fire-1-135-1.apk
+          file APK-OB56-1.135.1/free-fire-1-135-1.apk
+          sha256sum APK-OB56-1.135.1/free-fire-1-135-1.apk
+
+      - name: Commit and Push APK
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add APK-OB56-1.135.1/
+
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "Upload Free Fire APK 1.135.1"
+            git push
+          fi
