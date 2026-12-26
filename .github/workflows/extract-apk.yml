@@ -30,7 +30,7 @@ jobs:
       - name: Push Extracted Files
         run: |
           git lfs install --local
-          git lfs track "extracted/**"
+          git lfs track "extracted/lib/arm64-v8a/libil2cpp.so" "extracted/lib/armeabi-v7a/libil2cpp.so"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
