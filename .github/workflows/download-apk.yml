@@ -11,37 +11,46 @@ jobs:
     runs-on: ubuntu-24.04
 
     steps:
-      - name: Checkout Repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install Dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y curl unzip
-
-      - name: Prepare Directory
+      - name: Prepare
         run: |
           mkdir -p APK-OB56-1.135.1
 
-      - name: Check Download Source
+      - name: Download Package
+        env:
+          DOWNLOAD_URL: ${{ secrets.FREE_FIRE_DOWNLOAD_URL }}
         run: |
-          echo "Checking official Uptodown listing..."
+          if [ -z "$DOWNLOAD_URL" ]; then
+            echo "::error::FREE_FIRE_DOWNLOAD_URL secret belum diatur"
+            exit 1
+          fi
 
-          curl -L --fail \
-            "https://free-fire-battlegrounds.id.uptodown.com/android" \
-            -o /tmp/uptodown.html
+          curl -fL --retry 3 \
+            --connect-timeout 30 \
+            --max-time 1800 \
+            "$DOWNLOAD_URL" \
+            -o APK-OB56-1.135.1/free-fire-1-135-1.xapk
 
-          test -s /tmp/uptodown.html
-
-          echo "Uptodown page retrieved successfully."
-
-      - name: Stop Until Version URL Is Verified
+      - name: Validate Package
         run: |
-          echo "::error::Download URL for version 1.135.1 must be verified from the official version listing."
-          exit 1
+          FILE="APK-OB56-1.135.1/free-fire-1-135-1.xapk"
+
+          test -s "$FILE"
+
+          if ! unzip -t "$FILE"; then
+            echo "::error::File bukan XAPK/ZIP valid"
+            exit 1
+          fi
+
+          echo "File size:"
+          du -h "$FILE"
+
+          echo "SHA256:"
+          sha256sum "$FILE"
 
       - name: Commit and Push
-        if: success()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email \
