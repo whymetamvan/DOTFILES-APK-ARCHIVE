@@ -1,0 +1,10 @@
+{
+  "artifact": "apk/free-fire-1-135-1.apk",
+  "size_bytes": 599718814,
+  "sha256": "b6c888afb43f23ada39191384ff4be7ce1f28d39c6cd4c2a5c865870c1f04ef6",
+  "zip_entry_count": 49868,
+  "uncompressed_size_bytes": 1683412005,
+  "contains_android_manifest": true,
+  "signature_metadata_present": true,
+  "signature_metadata_file_count": 2
+}
