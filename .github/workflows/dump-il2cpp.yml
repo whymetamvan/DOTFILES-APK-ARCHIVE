@@ -1,0 +1,67 @@
+name: Dump IL2CPP (Free Fire OB56)
+
+on:
+  workflow_dispatch:
+    inputs:
+      lib_path:
+        description: 'Path libil2cpp.so di repo'
+        default: 'extracted/lib/arm64-v8a/libil2cpp.so'
+      meta_path:
+        description: 'Path global-metadata.dat di repo'
+        default: 'extracted/assets/bin/Data/Managed/Metadata/global-metadata.dat'
+      dumper_ref:
+        description: 'Versi Il2CppDumper'
+        default: 'master'
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Verify inputs exist
+        run: |
+          test -f "${{ inputs.lib_path }}"  || { echo "libil2cpp.so tidak ditemukan"; exit 1; }
+          test -f "${{ inputs.meta_path }}" || { echo "global-metadata.dat tidak ditemukan"; exit 1; }
+
+      - name: Cek header metadata (AF 1B B1 FA)
+        run: |
+          hdr=$(xxd -p -l 4 "${{ inputs.meta_path }}")
+          echo "Header metadata: $hdr"
+          if [ "$hdr" != "af1bb1fa" ]; then
+            echo "::warning::Header bukan AF 1B B1 FA — metadata kemungkinan terenkripsi"
+          fi
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Download Il2CppDumper
+        run: |
+          git clone --depth 1 --branch ${{ inputs.dumper_ref }} \
+            https://github.com/Perfare/Il2CppDumper.git dumper
+          cd dumper
+          dotnet restore Il2CppDumper/Il2CppDumper.csproj
+          dotnet build -c Release Il2CppDumper/Il2CppDumper.csproj
+
+      - name: Jalankan dumper
+        run: |
+          mkdir -p out
+          dotnet dumper/Il2CppDumper/bin/Release/net8.0/Il2CppDumper.dll \
+            "${{ inputs.lib_path }}" "${{ inputs.meta_path }}" out
+
+      - name: Upload hasil
+        uses: actions/upload-artifact@v4
+        with:
+          name: il2cpp-dump-ob56
+          path: out/
+            - name: Commit hasil dump
+        run: |
+          git config user.name 'github-actions'
+          git config user.email 'actions@github.com'
+          cp out/dump.cs docs/dump.cs 2>/dev/null || mkdir -p docs && cp out/dump.cs docs/dump.cs
+          git add docs/dump.cs
+          git commit -m "chore: dump.cs OB56 via CI" || echo "no change"
+          git push
