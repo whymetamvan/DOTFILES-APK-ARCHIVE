@@ -1,26 +1,46 @@
 
-name: Extract APK From Release
+name: Download APK with Git LFS
 
 on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  download-and-verify:
+  download:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Install Git LFS
+        run: |
+          git lfs install
+
       - name: Download APK
         run: |
           mkdir -p apk
+
           curl -L --fail --retry 3 \
             "https://github.com/whymetamvan/DOTFILES-APK-ARCHIVE/releases/download/free-fire-apk/free-fire-1-135-1.apk" \
             -o apk/free-fire-1-135-1.apk
 
-      - name: Verify APK
+      - name: Track APK with LFS
         run: |
-          test -s apk/free-fire-1-135-1.apk
-          file apk/free-fire-1-135-1.apk
-          ls -lh apk/free-fire-1-135-1.apk
+          git lfs track "*.apk"
+          git add .gitattributes
+          git add apk/free-fire-1-135-1.apk
+
+      - name: Commit and Push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if ! git diff --cached --quiet; then
+            git commit -m "Upload APK using Git LFS"
+            git push origin HEAD:main
+          fi
