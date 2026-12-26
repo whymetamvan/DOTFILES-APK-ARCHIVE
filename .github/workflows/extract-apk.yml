@@ -1,0 +1,45 @@
+
+name: Extract APK From Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  download-and-push:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Download APK
+        run: |
+          mkdir -p apk
+          curl -L --fail --retry 3 \
+            "https://github.com/whymetamvan/DOTFILES-APK-ARCHIVE/releases/download/free-fire-apk/free-fire-1-135-1.apk" \
+            -o apk/free-fire-1-135-1.apk
+
+      - name: Verify APK
+        run: |
+          test -s apk/free-fire-1-135-1.apk
+          file apk/free-fire-1-135-1.apk
+          ls -lh apk/free-fire-1-135-1.apk
+
+      - name: Commit and Push APK
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add apk/free-fire-1-135-1.apk
+
+          if git diff --cached --quiet; then
+            echo "APK tidak berubah, tidak perlu commit."
+          else
+            git commit -m "Update Free Fire APK [skip ci]"
+            git push origin HEAD:main
+          fi
