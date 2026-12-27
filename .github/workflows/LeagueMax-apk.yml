@@ -1,0 +1,59 @@
+
+name: Download LeagueMax APK
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 2 * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Install Git LFS
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git-lfs
+          git lfs install
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Configure Git LFS
+        run: |
+          git lfs track "*.apk"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Download APK
+        run: |
+          mkdir -p apk
+
+          curl -fL \
+            --retry 3 \
+            --retry-delay 5 \
+            "https://baixar.leaguemax.com.br/LeagueMax-143.apk" \
+            -H "accept: */*" \
+            -H "referer: https://leaguemax.com.br/" \
+            -H "user-agent: Mozilla/5.0" \
+            -o apk/LeagueMax-143.apk
+
+          test -s apk/LeagueMax-143.apk
+
+      - name: Commit and Push to Repository
+        run: |
+          git add .gitattributes apk/LeagueMax-143.apk
+
+          if git diff --cached --quiet; then
+            echo "No APK changes detected"
+            exit 0
+          fi
+
+          git commit -m "Update LeagueMax APK"
+          git push origin HEAD
